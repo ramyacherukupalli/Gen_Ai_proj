@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import mermaid from "mermaid";
 import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
 let diagramCounter = 0;
@@ -99,13 +100,13 @@ export default function NotesDisplay({ notes, loading }) {
       </div>
       <article className="max-h-[70vh] overflow-y-auto px-6 py-5 text-[0.97rem] sm:px-8 sm:py-7">
         <ReactMarkdown
-          remarkPlugins={[remarkMath]}
+          remarkPlugins={[remarkGfm, remarkMath]}
           rehypePlugins={[rehypeKatex]}
           components={{
             code: MarkdownCode,
             table: MarkdownTable,
-            th: ({ children }) => <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 font-semibold text-slate-900">{children}</th>,
-            td: ({ children }) => <td className="border-b border-slate-100 px-4 py-3 align-top">{children}</td>,
+            th: ({ children }) => <th className="border border-slate-200 bg-slate-50 px-4 py-3 font-semibold text-slate-900">{children}</th>,
+            td: ({ children }) => <td className="border border-slate-200 px-4 py-3 align-top break-words">{children}</td>,
             h1: ({ children }) => <h1 className="mb-4 mt-2 text-2xl font-bold text-slate-950">{children}</h1>,
             h2: ({ children }) => <h2 className="mb-3 mt-6 text-xl font-bold text-slate-900">{children}</h2>,
             h3: ({ children }) => <h3 className="mb-3 mt-5 text-lg font-semibold text-slate-900">{children}</h3>,

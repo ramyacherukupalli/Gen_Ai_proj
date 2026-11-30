@@ -1,0 +1,9 @@
+{
+  "provider": null,
+  "model": null,
+  "input_price_per_1m": null,
+  "output_price_per_1m": null,
+  "source": null,
+  "effective_date": null,
+  "note": "Populate only from an authoritative provider pricing source for the active model. Values remain null when unavailable."
+}

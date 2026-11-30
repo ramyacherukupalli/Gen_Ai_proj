@@ -48,7 +48,8 @@ def build_notes_prompt(request: GenerateNotesRequest) -> str:
         requested_sections_prompt = (
             f"\nMANDATORY STRUCTURE REQUIREMENT:\n"
             f"You MUST create a distinct Markdown heading for EVERY ONE of these "
-            f"requested sections and populate them with content: {sections_str}.\n"
+            f"requested sections and populate them with content: {sections_str}. "
+            f"Requested topics: {', '.join(SECTION_LABELS[s] for s in request.optional_sections)}.\n"
             f"Do not combine these headings. Do not skip any of them."
         )
     else:

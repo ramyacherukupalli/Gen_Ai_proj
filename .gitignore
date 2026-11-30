@@ -20,3 +20,6 @@ Thumbs.db
 
 # Local export previews
 tmp/
+
+# Generated evaluation runs can contain full model outputs
+backend/evaluation/results/

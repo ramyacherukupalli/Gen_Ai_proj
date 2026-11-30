@@ -40,33 +40,24 @@ def validate_generated_notes(notes: str) -> str:
     return normalized_notes
 
 
-# def find_missing_optional_sections(
-#     notes: str, request: GenerateNotesRequest
-# ) -> list[str]:
-#     """Return selected sections whose Markdown headings are absent."""
-
-#     missing = []
-#     for section in request.optional_sections:
-#         heading_patterns = SECTION_HEADING_ALIASES.get(
-#             section, (re.escape(selected_section_heading(section)),)
-#         )
-#         heading_match = None
-#         for heading_pattern in heading_patterns:
-#             # Accepts standard headings (##), bold text (**), numbered lists (1.), and inline colons
-#             heading_match = re.search(
-#                 rf"(?im)^[ \t]{{0,3}}(?:(?:#+[ \t]*|[*_]{{1,2}}[ \t]*|(?:\d+[.)][ \t]+))+)?(?:[*_]{{1,2}})?{heading_pattern}(?:[*_]{{1,2}})?(?:[ \t]*[:(-].*)?[ \t]*$",
-#                 notes,
-#             )
-#             if heading_match:
-#                 break
-#         if heading_match is None:
-#             missing.append(section)
-            
-#     return missing
 def find_missing_optional_sections(
     notes: str, request: GenerateNotesRequest
 ) -> list[str]:
-    """Temporarily bypass missing section validation for debugging."""
-    
-    # Return an empty list so the app never throws the missing sections error
-    return []
+    """Return selected sections whose Markdown headings are absent."""
+
+    missing = []
+    for section in request.optional_sections:
+        if section == "comparisons" and _has_comparison_section(notes):
+            continue
+        aliases = SECTION_HEADING_ALIASES.get(section, (re.escape(selected_section_heading(section)),))
+        if not any(re.search(rf"(?im)^\s*#+\s+{alias}\s*$", notes) for alias in aliases):
+            missing.append(section)
+    return missing
+
+
+def _has_comparison_section(notes: str) -> bool:
+    """Recognize valid comparison headings and Markdown comparison tables."""
+
+    heading_pattern = r"(?im)^\s*#+\s*(?:comparison(?:s)?(?:\s+(?:with|of|between)\b.*)?|.+?\s+vs\.?\s+.+?)\s*$"
+    markdown_table_pattern = r"(?m)^\s*\|?.+\|.+\|?\s*$\n^\s*\|?\s*:?-{3,}:?\s*\|"
+    return bool(re.search(heading_pattern, notes) or re.search(markdown_table_pattern, notes))

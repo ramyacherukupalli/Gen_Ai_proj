@@ -4,7 +4,7 @@ from pydantic import ValidationError
 
 from app.routes.notes import export_generated_notes
 from app.schemas.request import ExportNotesRequest
-from app.services.export_service import export_notes
+from app.services.export_service import _inline_markdown, export_notes
 from app.services.validation_service import (
     GeneratedNotesValidationError,
     validate_generated_notes,
@@ -34,6 +34,21 @@ def test_pdf_export_creates_a_pdf_document() -> None:
     assert exported.content.startswith(b"%PDF-")
     assert len(exported.content) > 1_000
     assert exported.filename == "ml-study-notes.pdf"
+
+
+def test_pdf_export_preserves_markdown_table_and_formula_text() -> None:
+    content = "# Notes\n\n| Method | Score |\n| --- | --- |\n| Basic | **70%** |\n\n$$p = \\frac{1}{1 + e^{-z}}$$"
+    exported = export_notes(content, "pdf")
+    assert exported.content.startswith(b"%PDF-")
+
+
+def test_pdf_math_normalization_has_no_raw_latex_or_unsupported_dashes() -> None:
+    text = _inline_markdown(r"\frac{1}{1 + e^{-z}} \text{odds} \mathbf{w}^\top \mathbf{x}+b - Log‑odds ---")
+    assert "frac{" not in text
+    assert "text{" not in text
+    assert "mathbf{" not in text
+    assert "‑" not in text
+    assert "(1)/(1 + e<super>-z</super>)" in text
 
 
 def test_export_route_sets_attachment_headers() -> None:

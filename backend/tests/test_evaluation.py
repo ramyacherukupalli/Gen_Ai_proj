@@ -1,8 +1,8 @@
 from types import SimpleNamespace
 
 from evaluation.cases import EVALUATION_CASES
-from evaluation.metrics import concept_coverage, difficulty_alignment, readability
-from evaluation.runner import build_adaptive_prompt, build_basic_prompt, run_experiment
+from evaluation.metrics import aggregate_human_reviews, concept_coverage, difficulty_alignment, estimated_api_cost, formula_coverage, jaccard_similarity, readability
+from evaluation.runner import build_adaptive_prompt, build_basic_prompt, consistency_score, run_experiment
 
 
 def test_evaluation_matrix_covers_every_algorithm_and_difficulty() -> None:
@@ -57,10 +57,59 @@ def test_runner_writes_measurements_and_annotation_template(tmp_path) -> None:
         output_path=output_path,
         case_limit=1,
         client=fake_client,
+        delay=0,
     )
 
     assert result["measurement_count"] == 2
     assert result["summary"]["basic"]["avg_total_tokens"] == 30.0
     assert result["summary"]["adaptive"]["avg_correctness_score"] is None
     assert output_path.exists()
+    assert output_path.with_name("evaluation.csv").exists()
     assert output_path.with_name("evaluation-annotations.csv").exists()
+
+
+def test_runner_uses_groq_chat_api_and_real_usage_metadata(tmp_path) -> None:
+    fake_response = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="Sigmoid function example."))],
+        usage=SimpleNamespace(prompt_tokens=11, completion_tokens=22, total_tokens=33),
+    )
+    fake_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **_: fake_response))
+    )
+    result = run_experiment(
+        api_key="test-key", model="groq-test", output_path=tmp_path / "groq.json",
+        case_limit=1, client=fake_client, provider="groq", delay=0,
+    )
+
+    assert result["provider"] == "groq"
+    measurement = result["measurements"][0]
+    assert measurement["prompt_tokens"] == 11
+    assert measurement["output_tokens"] == 22
+    assert measurement["total_tokens"] == 33
+    assert measurement["latency_seconds"] >= 0
+
+
+def test_concepts_support_common_synonyms_and_missing_values() -> None:
+    result = concept_coverage("The logit uses the gini impurity.", ("log-odds", "gini", "entropy"))
+    assert result["matched"] == ["log-odds", "gini"]
+    assert result["missing"] == ["entropy"]
+    assert result["total_expected"] == 3
+
+
+def test_formula_coverage_matches_latex_unicode_and_plain_text() -> None:
+    result = formula_coverage("The sigmoid function is σ(z)=1/(1+e^-z).", "logistic_regression")
+    assert result["percent"] == 100.0
+    assert result["found"][0]["snippet"]
+
+
+def test_partial_human_reviews_and_pricing_are_safe() -> None:
+    review = aggregate_human_reviews([{"technical_correctness_1_to_5": "5"}, {"technical_correctness_1_to_5": ""}])
+    assert review["reviewed_count"] == 1
+    assert review["normalized_technical_correctness_percent"] == 100.0
+    assert estimated_api_cost(None, 4, {})["total_estimated_api_cost"] is None
+    assert estimated_api_cost(1_000_000, 1_000_000, {"input_price_per_1m": 1, "output_price_per_1m": 2})["total_estimated_api_cost"] == 3
+
+
+def test_jaccard_and_consistency_are_zero_guarded() -> None:
+    assert jaccard_similarity([], []) == 1.0
+    assert consistency_score([["sigmoid"], ["sigmoid", "regularization"]])["average_consistency"] == 0.5
