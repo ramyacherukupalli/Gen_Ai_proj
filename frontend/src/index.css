@@ -16,11 +16,41 @@ body {
   min-height: 100vh;
 }
 
+article p,
+article li {
+  line-height: 1.9;
+}
+/* Prevent global article line-height from clipping text inside Mermaid boxes */
+article svg p,
+article .mermaid p {
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* Indent nested terminology/variable lists cleanly under formulas */
+article li ul,
+article li ol {
+  margin-top: 0.4rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1.75rem;
+  list-style-type: circle;
+  color: #475569; /* slightly softer slate so it contrasts with the formula */
+}
+
+article li li {
+  margin-bottom: 0.35rem;
+  line-height: 1.6;
+}
+
+/* Give display formulas a subtle callout look to separate them from text */
 .katex-display {
-  margin: 1.5rem 0;
+  margin: 0.75rem 0;
+  padding: 0.65rem 1rem;
+  background: #f1f5f9;
+  border-left: 3px solid #94a3b8;
+  border-radius: 0.375rem;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.25rem 0;
 }
 
 article table {
